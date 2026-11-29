@@ -6,7 +6,8 @@ import { Contact } from "@/components/sections/Contact";
 import { Hero } from "@/components/sections/Hero";
 import { Projects } from "@/components/sections/Projects";
 import { Skills } from "@/components/sections/Skills";
+import { CustomCursor } from "@/components/ui/CustomCursor";
 
 export default function Home() {
-  return <SmoothScroll><Navbar /><main id="main-content"><Hero /><About /><Projects /><Skills /><Certifications /></main><Contact /></SmoothScroll>;
+  return <SmoothScroll><Navbar /><main id="main-content"><Hero /><About /><Projects /><Skills /><Certifications /></main><Contact /><CustomCursor /></SmoothScroll>;
 }
