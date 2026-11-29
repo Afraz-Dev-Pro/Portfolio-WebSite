@@ -334,10 +334,20 @@ a[data-magnetic], button[data-magnetic] { transition: transform .2s ease, backgr
   .site-nav .theme-toggle { width: 44px; }
   .down-toggle-hud { gap: 5px; }
   .back-to-top { width: 44px; height: 44px; }
-  .hud-mode, .hud-explode { display: none; }
-  .hud-controls { min-height: 48px; }
+  .hud-mode { display: flex; gap: 1px; padding: 2px; }
+  .hud-mode button { width: 44px; min-width: 44px; min-height: 44px; gap: 0; padding: 0; }
+  .hud-mode button span, .hud-explode-label { display: none; }
+  .hud-explode .hud-explode-label { display: none; }
+  .hud-explode { display: inline-flex; width: 44px; min-width: 44px; min-height: 44px; justify-content: center; gap: 0; padding: 0; }
+  .hud-explode .hud-explode-icon { width: 30px; height: 30px; }
+  .hud-controls { min-height: 52px; gap: 2px; }
   .hud-nav-toggle { min-width: 44px; min-height: 44px; }
   .hud-down { width: 44px; height: 44px; }
   .mobile-menu-button { min-width: 44px; min-height: 44px; }
   .mobile-drawer > button { min-height: 63px; }
+  .silicon-canvas-wrap.inspect-enabled,
+  .silicon-canvas-wrap.inspect-enabled .silicon-canvas { touch-action: pan-y; }
 }
+.hud-explode .hud-explode-label { width: auto; height: auto; background: transparent; }
+.hud-explode .hud-explode-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: rgba(193,125,58,.19); }
+.dark .hud-explode .hud-explode-icon { background: rgba(129,140,248,.2); }

@@ -28,10 +28,9 @@ export function SiliconMind() {
     const canvas = document.createElement("canvas");
     let hasWebGL = false;
     try { hasWebGL = Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl")); } catch { hasWebGL = false; }
-    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lowConcurrency = typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency < 4;
-    const frame = requestAnimationFrame(() => setUseFallback(coarsePointer || lowConcurrency || prefersReducedMotion || !hasWebGL));
+    // Touch input alone is not a reason to disable WebGL; recent phones can render this scene.
+    const frame = requestAnimationFrame(() => setUseFallback(prefersReducedMotion || !hasWebGL));
     return () => cancelAnimationFrame(frame);
   }, []);
 
