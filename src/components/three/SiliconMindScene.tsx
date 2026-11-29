@@ -5,6 +5,7 @@ import type { MutableRefObject } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
+import { useTheme } from "next-themes";
 
 type Props = { progressRef: MutableRefObject<number>; mode: "scroll" | "inspect" };
 
@@ -18,6 +19,7 @@ const vertexShader = `
 const fragmentShader = `
   uniform float uTime;
   uniform float uIntensity;
+  uniform vec3 uAccent;
   varying vec2 vUv;
   void main() {
     vec2 uv = vUv;
@@ -26,8 +28,7 @@ const fragmentShader = `
     float pulse = 0.5 + 0.5 * sin((uv.x + uv.y) * 24.0 - uTime * 2.2);
     float border = smoothstep(0.0, 0.08, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
     vec3 silicon = vec3(0.12, 0.075, 0.045);
-    vec3 copper = vec3(0.76, 0.43, 0.17);
-    vec3 color = silicon + copper * traces * (0.12 + pulse * 0.5) * uIntensity;
+    vec3 color = silicon + uAccent * traces * (0.12 + pulse * 0.5) * uIntensity;
     color *= 0.72 + 0.28 * border;
     gl_FragColor = vec4(color, 1.0);
   }
@@ -37,9 +38,11 @@ const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const range = (value: number, start: number, end: number) => clamp01((value - start) / (end - start));
 const ease = (value: number) => value * value * (3 - 2 * value);
 
-function PinField({ animated }: { animated: MutableRefObject<number> }) {
+function PinField({ animated, dark }: { animated: MutableRefObject<number>; dark: boolean }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const warmMetal = useMemo(() => new THREE.Color("#D7A354"), []);
+  const coolMetal = useMemo(() => new THREE.Color("#B9BDC8"), []);
   const sockets = useMemo(() => Array.from({ length: 100 }, (_, index) => new THREE.Vector3(((index % 10) - 4.5) * 0.18, -0.31, (Math.floor(index / 10) - 4.5) * 0.18)), []);
   const endpoints = useMemo(() => Array.from({ length: 100 }, (_, index) => {
     const angle = index * Math.PI * (3 - Math.sqrt(5));
@@ -50,6 +53,7 @@ function PinField({ animated }: { animated: MutableRefObject<number> }) {
 
   useFrame(() => {
     if (!mesh.current) return;
+    (mesh.current.material as THREE.MeshStandardMaterial).color.lerp(dark ? coolMetal : warmMetal, 0.08);
     const spread = ease(range(animated.current, 0.48, 0.78));
     for (let index = 0; index < 100; index += 1) {
       dummy.position.copy(sockets[index]).lerp(endpoints[index], spread);
@@ -67,27 +71,27 @@ function PinField({ animated }: { animated: MutableRefObject<number> }) {
   </instancedMesh>;
 }
 
-function ProcessorLabel() {
+function ProcessorLabel({ dark }: { dark: boolean }) {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 512; canvas.height = 512;
     const context = canvas.getContext("2d");
     if (context) {
-      context.fillStyle = "#B87333"; context.fillRect(0, 0, 512, 512);
-      context.strokeStyle = "rgba(44,24,16,.42)"; context.lineWidth = 3; context.strokeRect(18, 18, 476, 476);
-      context.fillStyle = "#2C1810"; context.font = "600 37px 'JetBrains Mono', monospace"; context.textAlign = "center"; context.textBaseline = "middle";
+      context.fillStyle = dark ? "#A5A8B3" : "#B87333"; context.fillRect(0, 0, 512, 512);
+      context.strokeStyle = dark ? "rgba(24,24,27,.55)" : "rgba(44,24,16,.42)"; context.lineWidth = 3; context.strokeRect(18, 18, 476, 476);
+      context.fillStyle = dark ? "#18181B" : "#2C1810"; context.font = "600 37px 'JetBrains Mono', monospace"; context.textAlign = "center"; context.textBaseline = "middle";
       context.fillText("AFRAZ.SYS", 256, 256);
       context.font = "15px 'JetBrains Mono', monospace"; context.fillText("SYSTEMS / 01", 256, 302);
     }
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
-  }, []);
+  }, [dark]);
   const materials = useMemo(() => {
-    const side = new THREE.MeshStandardMaterial({ color: "#9C572B", metalness: 0.82, roughness: 0.32 });
+    const side = new THREE.MeshStandardMaterial({ color: dark ? "#858994" : "#9C572B", metalness: 0.82, roughness: 0.32 });
     const face = new THREE.MeshStandardMaterial({ map: texture, metalness: 0.82, roughness: 0.3 });
     return [side, side, face, side, side, side];
-  }, [texture]);
+  }, [texture, dark]);
   return <mesh material={materials} castShadow receiveShadow><boxGeometry args={[2.1, 0.26, 2.1]} /></mesh>;
 }
 
@@ -143,13 +147,20 @@ function NetworkAnchor({ label, position, animated }: { label: string; position:
   </group>;
 }
 
-function Processor({ progressRef, mode }: Props) {
+function Processor({ progressRef, mode, dark }: Props & { dark: boolean }) {
   const assembly = useRef<THREE.Group>(null);
   const lid = useRef<THREE.Group>(null);
   const die = useRef<THREE.Group>(null);
   const shader = useRef<THREE.ShaderMaterial>(null);
+  const keyLight = useRef<THREE.DirectionalLight>(null);
+  const fillLight = useRef<THREE.PointLight>(null);
   const animated = useRef(0);
-  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uIntensity: { value: 0.3 } }), []);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uIntensity: { value: 0.3 }, uAccent: { value: new THREE.Color("#C17D3A") } }), []);
+  const currentAccent = useMemo(() => new THREE.Color("#C17D3A"), []);
+  const warmAccent = useMemo(() => new THREE.Color("#C17D3A"), []);
+  const targetAccent = useMemo(() => new THREE.Color("#818CF8"), []);
+  const warmKey = useMemo(() => new THREE.Color("#FFE1AF"), []);
+  const coolKey = useMemo(() => new THREE.Color("#D8D9E2"), []);
   const anchors = [
     { label: "PROJECTS", position: [2.1, 0.55, 0] as [number, number, number] },
     { label: "SKILLS", position: [-2.1, 0.5, 0] as [number, number, number] },
@@ -167,29 +178,34 @@ function Processor({ progressRef, mode }: Props) {
     if (assembly.current) { assembly.current.rotation.y = mode === "scroll" ? Math.sin(clock.elapsedTime * 0.35) * 0.04 + network * clock.elapsedTime * 0.035 : assembly.current.rotation.y; assembly.current.position.y = Math.sin(clock.elapsedTime * 0.55) * 0.035; }
     if (lid.current) { lid.current.position.y = 0.29 + lift * 2.2; lid.current.rotation.x = lift * 0.2; lid.current.rotation.z = -lift * 0.08; }
     if (die.current) die.current.scale.setScalar(coreScale);
-    if (shader.current) { shader.current.uniforms.uTime.value = clock.elapsedTime; shader.current.uniforms.uIntensity.value = 0.35 + lift * 1.1 + network * 0.7; }
+    currentAccent.lerp(dark ? targetAccent : warmAccent, 1 - Math.exp(-delta * 4));
+    keyLight.current?.color.lerp(dark ? coolKey : warmKey, 1 - Math.exp(-delta * 4));
+    fillLight.current?.color.lerp(dark ? targetAccent : warmAccent, 1 - Math.exp(-delta * 4));
+    if (shader.current) { shader.current.uniforms.uTime.value = clock.elapsedTime; shader.current.uniforms.uIntensity.value = 0.35 + lift * 1.1 + network * 0.7; shader.current.uniforms.uAccent.value.copy(currentAccent); }
   });
 
   return <>
     <ambientLight intensity={0.8} />
-    <directionalLight position={[4, 6, 5]} intensity={2.1} color="#FFE1AF" />
-    <pointLight position={[0, 2.8, 0]} intensity={1.2} distance={8} color="#C17D3A" />
+    <directionalLight ref={keyLight} position={[4, 6, 5]} intensity={2.1} color="#FFE1AF" />
+    <pointLight ref={fillLight} position={[0, 2.8, 0]} intensity={1.2} distance={8} color="#C17D3A" />
     <group ref={assembly}>
       <group ref={die}>
         <mesh position={[0, -0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.66, 1.66, 1, 1]} /><shaderMaterial ref={shader} uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} /></mesh>
         <mesh position={[0, -0.14, 0]}><boxGeometry args={[1.85, 0.12, 1.85]} /><meshStandardMaterial color="#24180F" metalness={0.6} roughness={0.32} /></mesh>
       </group>
-      <group ref={lid} position={[0, 0.29, 0]}><ProcessorLabel /></group>
-      <PinField animated={animated} />
+      <group ref={lid} position={[0, 0.29, 0]}><ProcessorLabel dark={dark} /></group>
+      <PinField animated={animated} dark={dark} />
       {anchors.map((anchor) => <group key={anchor.label}><NetworkLink position={anchor.position} animated={animated} /><NetworkAnchor {...anchor} animated={animated} /></group>)}
-      <Sparkles count={50} color="#C17D3A" size={1.8} scale={[4.8, 3.1, 4.8]} speed={0.28} opacity={0.42} />
+      <Sparkles count={50} color={dark ? "#818CF8" : "#C17D3A"} size={1.8} scale={[4.8, 3.1, 4.8]} speed={0.28} opacity={0.42} />
     </group>
     <OrbitControls enabled={mode === "inspect"} enableZoom={false} enablePan={false} enableDamping dampingFactor={0.08} />
   </>;
 }
 
 export default function SiliconMindScene(props: Props) {
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
   return <Canvas className="silicon-canvas" dpr={[1, 1.5]} camera={{ position: [4, 4.4, 5.6], fov: 38 }} gl={{ alpha: true, antialias: true }}>
-    <Processor {...props} />
+    <Processor {...props} dark={dark} />
   </Canvas>;
 }

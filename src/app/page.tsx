@@ -9,5 +9,5 @@ import { Skills } from "@/components/sections/Skills";
 import { CustomCursor } from "@/components/ui/CustomCursor";
 
 export default function Home() {
-  return <SmoothScroll><Navbar /><main id="main-content"><Hero /><About /><Projects /><Skills /><Certifications /></main><Contact /><CustomCursor /></SmoothScroll>;
+  return <SmoothScroll><Navbar /><main id="main-content" tabIndex={-1}><Hero /><About /><Projects /><Skills /><Certifications /></main><Contact /><CustomCursor /></SmoothScroll>;
 }

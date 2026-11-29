@@ -8,13 +8,14 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
-    const lenis = new Lenis({ duration: 1.05, smoothWheel: true, wheelMultiplier: 0.9, anchors: true });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lenis = new Lenis({ duration: reduceMotion ? 0 : 1.05, smoothWheel: !reduceMotion, wheelMultiplier: 0.9, anchors: true });
     const updateScrollTrigger = () => ScrollTrigger.update();
     const raf = (time: number) => lenis.raf(time * 1000);
     const handleScrollRequest = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       const target = document.getElementById(id);
-      if (target) lenis.scrollTo(target);
+      if (target) lenis.scrollTo(target, { immediate: reduceMotion });
     };
 
     lenis.on("scroll", updateScrollTrigger);
