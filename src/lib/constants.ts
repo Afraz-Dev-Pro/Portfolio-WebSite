@@ -9,6 +9,7 @@ export const PROFILE = {
   github: "https://github.com/Afraz-Dev-Pro",
   linkedin: "https://www.linkedin.com/in/afraz-ahamed-94601442b/",
   email: "afrazahamed067@gmail.com",
+  alternateEmail: "afrazvonlifa@gmail.com",
   status: "Open to Work · Kolkata / Remote",
   metrics: { contributions: "402+", repositories: "6 Public", stars: "17+", releases: "Automated APKs" },
 };
