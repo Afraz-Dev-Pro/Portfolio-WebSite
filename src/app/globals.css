@@ -220,6 +220,7 @@ a[data-magnetic], button[data-magnetic] { transition: transform .2s ease, backgr
 .dark .ethos-list b { color: #A5B4FC; }
 .social-links a.linkedin-feature { min-height: 44px; padding: 0 14px; border: 1px solid rgba(193,125,58,.62); border-radius: 999px; background: rgba(193,125,58,.16); color: #FFF8EF; font-weight: 600; transition: background-color .2s, border-color .2s, transform .2s; }
 .social-links a.linkedin-feature:hover { transform: translateY(-2px); background: rgba(193,125,58,.28); }
+.linkedin-icon { width: 17px; height: 17px; flex: 0 0 auto; }
 .dark .social-links a.linkedin-feature { border-color: rgba(129,140,248,.68); background: rgba(129,140,248,.17); color: #FAFAFF; }
 .dark .social-links a.linkedin-feature:hover { background: rgba(129,140,248,.28); }
 .wordmark { min-height: 44px; }
